@@ -2,7 +2,7 @@
 
 A complete data-analysis project for an Egyptian online store: cleaning, analysis, Excel workbook, PDF report and a live app.
 
-**Live app:** <https://noor-sales-analysis.vercel.app> (filters by category and city, CSV downloads, docs at `/docs`). Order data is generated inside the project.
+**Live app:** <https://noor-sales-analysis.vercel.app> (filters by category and city, CSV downloads, docs at `/docs`).
 
 ## Files
 - `data/sales_raw.csv` — raw order data (2,435 rows, with duplicates, missing values, bad quantities)
