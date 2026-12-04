@@ -1,0 +1,129 @@
+"""Live API: Noor Store 2025 sales analysis, computed from data/sales_clean.csv on every request."""
+import csv
+import io
+import os
+from collections import defaultdict
+
+from fastapi import FastAPI, Query
+from fastapi.responses import HTMLResponse, Response
+
+from .ui import PAGE
+
+DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "sales_clean.csv")
+ROWS = []
+with open(DATA, encoding="utf-8-sig", newline="") as fh:
+    for r in csv.DictReader(fh):
+        r["quantity"] = int(float(r["quantity"]))
+        r["revenue_egp"] = float(r["revenue_egp"])
+        ROWS.append(r)
+CATS = sorted({r["category"] for r in ROWS})
+CITIES = sorted({r["city"] for r in ROWS})
+MONTHS = sorted({r["month"] for r in ROWS})
+
+app = FastAPI(title="Noor Store sales analysis", docs_url="/docs", redoc_url=None)
+
+def _csv(name, header, rows):
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(header)
+    w.writerows(rows)
+    return Response("\ufeff" + buf.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": "attachment; filename=" + name})
+
+
+def pick(category, city, frm, to):
+    out = []
+    for r in ROWS:
+        if category != "ALL" and r["category"] != category:
+            continue
+        if city != "ALL" and r["city"] != city:
+            continue
+        if frm and r["month"] < frm:
+            continue
+        if to and r["month"] > to:
+            continue
+        out.append(r)
+    return out
+
+
+def compute(category, city, frm, to):
+    rows = pick(category, city, frm, to)
+    deliv = [r for r in rows if r["status"] == "Delivered"]
+    rev = sum(r["revenue_egp"] for r in deliv)
+    customers = defaultdict(int)
+    for r in deliv:
+        customers[r["customer_id"]] += 1
+    repeat = sum(1 for n in customers.values() if n > 1)
+    kpi = {"revenue": round(rev, 2), "orders": len(deliv),
+           "aov": round(rev / len(deliv), 2) if deliv else None,
+           "customers": len(customers),
+           "repeat_rate": round(repeat / len(customers), 4) if customers else None,
+           "return_rate": round(sum(1 for r in rows if r["status"] == "Returned") / len(rows), 4) if rows else None,
+           "cancel_rate": round(sum(1 for r in rows if r["status"] == "Cancelled") / len(rows), 4) if rows else None,
+           "lines": len(rows)}
+
+    def group(key):
+        g = defaultdict(lambda: [0.0, 0])
+        for r in deliv:
+            g[r[key]][0] += r["revenue_egp"]
+            g[r[key]][1] += 1
+        tot = rev or 1
+        return [{"name": k, "revenue": round(v[0], 2), "orders": v[1], "share": round(v[0] / tot, 4)}
+                for k, v in sorted(g.items(), key=lambda kv: -kv[1][0])]
+
+    monthly = group("month")
+    monthly.sort(key=lambda x: x["name"])
+    prev = None
+    for m in monthly:
+        m["mom"] = round(m["revenue"] / prev - 1, 4) if prev else None
+        prev = m["revenue"]
+    units = defaultdict(lambda: [0.0, 0])
+    for r in deliv:
+        units[r["product"]][0] += r["revenue_egp"]
+        units[r["product"]][1] += r["quantity"]
+    products = [{"name": k, "revenue": round(v[0], 2), "units": v[1]} for k, v in sorted(units.items(), key=lambda kv: -kv[1][0])]
+    return {"kpi": kpi, "monthly": monthly, "categories": group("category"), "cities": group("city"),
+            "payments": group("payment_method"), "products": products}
+
+
+@app.get("/", response_class=HTMLResponse)
+def home():
+    return PAGE
+
+
+@app.get("/api/health")
+def health():
+    return {"ok": True, "rows": len(ROWS), "months": len(MONTHS), "dataset": "Noor Store orders 2025"}
+
+
+@app.get("/api/meta")
+def meta():
+    return {"categories": CATS, "cities": CITIES, "months": MONTHS}
+
+
+@app.get("/api/analysis")
+def analysis(category: str = Query(default="ALL"), city: str = Query(default="ALL"),
+             frm: str = Query(default=""), to: str = Query(default="")):
+    return compute(category, city, frm, to)
+
+
+@app.get("/api/report.csv")
+def report_csv(category: str = Query(default="ALL"), city: str = Query(default="ALL"),
+               frm: str = Query(default=""), to: str = Query(default="")):
+    a = compute(category, city, frm, to)
+    rows = [["section", "name", "revenue_egp", "orders", "share"]]
+    for sec in ("monthly", "categories", "cities", "payments"):
+        for x in a[sec]:
+            rows.append([sec, x["name"], x["revenue"], x["orders"], x["share"]])
+    for x in a["products"][:15]:
+        rows.append(["top_products", x["name"], x["revenue"], x["units"], ""])
+    return _csv("noor_sales_report.csv", rows[0], rows[1:])
+
+
+@app.get("/api/orders.csv")
+def orders_csv(category: str = Query(default="ALL"), city: str = Query(default="ALL"),
+               frm: str = Query(default=""), to: str = Query(default="")):
+    rows = pick(category, city, frm, to)
+    head = ["order_id", "order_date", "customer_id", "product", "category", "quantity", "unit_price_egp",
+            "discount_pct", "city", "payment_method", "status", "revenue_egp"]
+    return _csv("orders.csv", head, [[r[h] for h in head] for r in rows])

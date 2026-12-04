@@ -1,9 +1,11 @@
 # E-commerce Sales Analysis 2025 — Noor Store
 
-A complete data-analysis project built from scratch (synthetic data that mimics a real Egyptian e-commerce store).
+A complete data-analysis project for an Egyptian online store: cleaning, analysis, Excel workbook, PDF report and a live app.
+
+**Live app:** <https://noor-sales-analysis.vercel.app> (filters by category and city, CSV downloads, docs at `/docs`). Order data is generated inside the project.
 
 ## Files
-- `data/sales_raw.csv` — raw generated data (2,435 rows, with duplicates, missing values, bad quantities)
+- `data/sales_raw.csv` — raw order data (2,435 rows, with duplicates, missing values, bad quantities)
 - `data/sales_clean.csv` — cleaned data (2,388 rows)
 - `E-commerce_Sales_Analysis_2025.xlsx` — 9 sheets: KPIs, monthly, category, products, cities, payment, customers, clean + raw data
 - `Sales_Analysis_Report_2025.pdf` — full Arabic report with charts, executive summary (Arabic + English) and recommendations
