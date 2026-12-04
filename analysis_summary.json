@@ -1,0 +1,332 @@
+{
+  "kpis": {
+    "total_revenue_egp": 2864705.85,
+    "delivered_orders": 2112,
+    "aov_egp": 1356.39,
+    "unique_customers": 768,
+    "repeat_rate_pct": 70.4,
+    "return_rate_pct": 5.5,
+    "cancel_rate_pct": 6.1,
+    "avg_discount_pct": 1.8,
+    "clean_rows": 2388,
+    "raw_rows": 2435,
+    "duplicates_removed": 35,
+    "bad_qty_removed": 12,
+    "h1_revenue": 1338989.39,
+    "h2_revenue": 1525716.46,
+    "h2_vs_h1_growth_pct": 13.9,
+    "best_month": "2025-11",
+    "best_month_revenue": 317220.11,
+    "nov_share_pct": 11.1
+  },
+  "monthly": [
+    {
+      "month": "2025-01",
+      "revenue": 225727.75,
+      "orders": 161,
+      "mom_growth_pct": 0.0
+    },
+    {
+      "month": "2025-02",
+      "revenue": 213411.31,
+      "orders": 151,
+      "mom_growth_pct": -5.46
+    },
+    {
+      "month": "2025-03",
+      "revenue": 259111.83,
+      "orders": 194,
+      "mom_growth_pct": 21.41
+    },
+    {
+      "month": "2025-04",
+      "revenue": 219054.58,
+      "orders": 176,
+      "mom_growth_pct": -15.46
+    },
+    {
+      "month": "2025-05",
+      "revenue": 208227.17,
+      "orders": 164,
+      "mom_growth_pct": -4.94
+    },
+    {
+      "month": "2025-06",
+      "revenue": 213456.74,
+      "orders": 159,
+      "mom_growth_pct": 2.51
+    },
+    {
+      "month": "2025-07",
+      "revenue": 194202.75,
+      "orders": 142,
+      "mom_growth_pct": -9.02
+    },
+    {
+      "month": "2025-08",
+      "revenue": 208486.32,
+      "orders": 152,
+      "mom_growth_pct": 7.35
+    },
+    {
+      "month": "2025-09",
+      "revenue": 277670.66,
+      "orders": 181,
+      "mom_growth_pct": 33.18
+    },
+    {
+      "month": "2025-10",
+      "revenue": 245299.15,
+      "orders": 180,
+      "mom_growth_pct": -11.66
+    },
+    {
+      "month": "2025-11",
+      "revenue": 317220.11,
+      "orders": 237,
+      "mom_growth_pct": 29.32
+    },
+    {
+      "month": "2025-12",
+      "revenue": 282837.46,
+      "orders": 215,
+      "mom_growth_pct": -10.84
+    }
+  ],
+  "category": [
+    {
+      "category": "Home & Kitchen",
+      "revenue": 858809.14,
+      "lines": 417,
+      "share_pct": 29.98
+    },
+    {
+      "category": "Electronics",
+      "revenue": 605796.85,
+      "lines": 416,
+      "share_pct": 21.15
+    },
+    {
+      "category": "Beauty",
+      "revenue": 486412.86,
+      "lines": 437,
+      "share_pct": 16.98
+    },
+    {
+      "category": "Sports",
+      "revenue": 459669.25,
+      "lines": 413,
+      "share_pct": 16.05
+    },
+    {
+      "category": "Fashion",
+      "revenue": 454017.75,
+      "lines": 429,
+      "share_pct": 15.85
+    }
+  ],
+  "category_aov": {
+    "Beauty": 1113.07,
+    "Electronics": 1456.24,
+    "Fashion": 1058.32,
+    "Home & Kitchen": 2059.49,
+    "Sports": 1113.0
+  },
+  "top_products": [
+    {
+      "product": "Air Fryer",
+      "category": "Home & Kitchen",
+      "revenue": 339168.4,
+      "units_sold": 120
+    },
+    {
+      "product": "Smart Watch",
+      "category": "Electronics",
+      "revenue": 259294.82,
+      "units_sold": 118
+    },
+    {
+      "product": "Cookware Set",
+      "category": "Home & Kitchen",
+      "revenue": 197034.43,
+      "units_sold": 102
+    },
+    {
+      "product": "Running Shoes",
+      "category": "Sports",
+      "revenue": 192251.16,
+      "units_sold": 119
+    },
+    {
+      "product": "Coffee Maker",
+      "category": "Home & Kitchen",
+      "revenue": 154213.56,
+      "units_sold": 96
+    },
+    {
+      "product": "Wireless Headphones",
+      "category": "Electronics",
+      "revenue": 144083.13,
+      "units_sold": 99
+    },
+    {
+      "product": "Sneakers",
+      "category": "Fashion",
+      "revenue": 141367.06,
+      "units_sold": 100
+    },
+    {
+      "product": "Perfume 100ml",
+      "category": "Beauty",
+      "revenue": 139290.23,
+      "units_sold": 115
+    },
+    {
+      "product": "Bedding Set",
+      "category": "Home & Kitchen",
+      "revenue": 124760.68,
+      "units_sold": 114
+    },
+    {
+      "product": "Hair Dryer",
+      "category": "Beauty",
+      "revenue": 120342.23,
+      "units_sold": 124
+    }
+  ],
+  "cities": [
+    {
+      "city": "Cairo",
+      "revenue": 971802.08,
+      "orders": 692
+    },
+    {
+      "city": "Giza",
+      "revenue": 503722.32,
+      "orders": 392
+    },
+    {
+      "city": "Alexandria",
+      "revenue": 408427.43,
+      "orders": 299
+    },
+    {
+      "city": "Mansoura",
+      "revenue": 232148.46,
+      "orders": 155
+    },
+    {
+      "city": "Tanta",
+      "revenue": 198803.83,
+      "orders": 144
+    },
+    {
+      "city": "Assiut",
+      "revenue": 137476.8,
+      "orders": 111
+    },
+    {
+      "city": "Zagazig",
+      "revenue": 129213.7,
+      "orders": 106
+    },
+    {
+      "city": "Luxor",
+      "revenue": 108618.44,
+      "orders": 75
+    },
+    {
+      "city": "Aswan",
+      "revenue": 74225.66,
+      "orders": 61
+    },
+    {
+      "city": "Ismailia",
+      "revenue": 69336.46,
+      "orders": 52
+    },
+    {
+      "city": "Unknown",
+      "revenue": 30930.67,
+      "orders": 25
+    }
+  ],
+  "payments": [
+    {
+      "payment_method": "Card",
+      "revenue": 1010237.99,
+      "orders": 744,
+      "share_pct": 35.26
+    },
+    {
+      "payment_method": "Cash on Delivery",
+      "revenue": 1220249.86,
+      "orders": 914,
+      "share_pct": 42.6
+    },
+    {
+      "payment_method": "Mobile Wallet",
+      "revenue": 602414.81,
+      "orders": 430,
+      "share_pct": 21.03
+    },
+    {
+      "payment_method": "Unknown",
+      "revenue": 31803.19,
+      "orders": 24,
+      "share_pct": 1.11
+    }
+  ],
+  "top_customers": [
+    {
+      "customer_id": "CUST-0270",
+      "total_spent": 17535.07,
+      "orders": 10
+    },
+    {
+      "customer_id": "CUST-0342",
+      "total_spent": 17507.04,
+      "orders": 11
+    },
+    {
+      "customer_id": "CUST-0778",
+      "total_spent": 16975.8,
+      "orders": 5
+    },
+    {
+      "customer_id": "CUST-0677",
+      "total_spent": 16875.88,
+      "orders": 9
+    },
+    {
+      "customer_id": "CUST-0275",
+      "total_spent": 16415.54,
+      "orders": 7
+    },
+    {
+      "customer_id": "CUST-0590",
+      "total_spent": 15232.99,
+      "orders": 8
+    },
+    {
+      "customer_id": "CUST-0078",
+      "total_spent": 13999.11,
+      "orders": 8
+    },
+    {
+      "customer_id": "CUST-0241",
+      "total_spent": 13630.75,
+      "orders": 11
+    },
+    {
+      "customer_id": "CUST-0180",
+      "total_spent": 13374.86,
+      "orders": 7
+    },
+    {
+      "customer_id": "CUST-0188",
+      "total_spent": 13346.56,
+      "orders": 7
+    }
+  ]
+}
