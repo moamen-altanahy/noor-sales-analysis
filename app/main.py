@@ -4,9 +4,12 @@ import io
 import os
 from collections import defaultdict
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import HTMLResponse, Response
 
+from pydantic import BaseModel
+
+from . import month_notes
 from .ui import PAGE
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "sales_clean.csv")
@@ -127,3 +130,48 @@ def orders_csv(category: str = Query(default="ALL"), city: str = Query(default="
     head = ["order_id", "order_date", "customer_id", "product", "category", "quantity", "unit_price_egp",
             "discount_pct", "city", "payment_method", "status", "revenue_egp"]
     return _csv("orders.csv", head, [[r[h] for h in head] for r in rows])
+
+
+MONTH_STATS = {}
+for _r in ROWS:
+    _s = MONTH_STATS.setdefault(_r["month"], {"month": _r["month"], "revenue": 0.0, "orders": 0})
+    _s["revenue"] += _r["revenue_egp"]
+    _s["orders"] += 1
+for _s in MONTH_STATS.values():
+    _s["revenue"] = round(_s["revenue"], 2)
+PAGE = PAGE.replace("{months}", "".join("<option>%s</option>" % m_ for m_ in MONTHS))
+
+
+class NoteIn(BaseModel):
+    month: str
+    body: str
+
+
+def _with_month(row):
+    out = dict(row)
+    stats = MONTH_STATS.get(row["month"], {"revenue": 0.0, "orders": 0})
+    out["revenue"] = stats["revenue"]
+    out["orders"] = stats["orders"]
+    return out
+
+
+@app.get("/api/month-notes")
+def get_month_notes():
+    if not month_notes.enabled():
+        raise HTTPException(503, "database not configured")
+    return {"notes": [_with_month(r) for r in month_notes.list_notes()]}
+
+
+@app.post("/api/month-notes", status_code=201)
+def post_month_note(n: NoteIn):
+    if not month_notes.enabled():
+        raise HTTPException(503, "database not configured")
+    if n.month not in MONTHS:
+        raise HTTPException(400, "unknown month")
+    body = " ".join(n.body.split())
+    if len(body) < 3 or len(body) > month_notes.NOTE_MAX:
+        raise HTTPException(400, "note must be 3 to %d characters" % month_notes.NOTE_MAX)
+    row = month_notes.add_note(n.month, body)
+    if row is None:
+        raise HTTPException(429, "note limit reached")
+    return _with_month(row)
