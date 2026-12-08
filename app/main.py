@@ -1,16 +1,19 @@
 """Live API: Noor Store 2025 sales analysis, computed from data/sales_clean.csv on every request."""
 import csv
 import io
+import logging
 import os
 from collections import defaultdict
 
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import HTMLResponse, Response
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from pydantic import BaseModel
 
-from . import month_notes
+from . import hardening, month_notes
 from .ui import PAGE
+
+log = logging.getLogger("noor.sales")
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "sales_clean.csv")
 ROWS = []
@@ -24,6 +27,18 @@ CITIES = sorted({r["city"] for r in ROWS})
 MONTHS = sorted({r["month"] for r in ROWS})
 
 app = FastAPI(title="Noor Store sales analysis", docs_url="/docs", redoc_url=None)
+app.add_middleware(hardening.Hardening)
+
+
+@app.exception_handler(Exception)
+async def _unhandled(request: Request, exc: Exception):
+    """One JSON answer for an unexpected failure, with an id the log also carries."""
+    rid = getattr(request.state, "request_id", hardening.new_id())
+    log.exception("unhandled error request_id=%s path=%s", rid, request.url.path)
+    return JSONResponse(
+        {"detail": "server error; reference %s" % rid, "code": "server_error", "request_id": rid},
+        status_code=500,
+    )
 
 def _csv(name, header, rows):
     buf = io.StringIO()
@@ -47,6 +62,35 @@ def pick(category, city, frm, to):
             continue
         out.append(r)
     return out
+
+
+_CACHE = {}
+_CACHE_MAX = 256
+
+
+def compute_cached(category, city, frm, to):
+    """The dataset is read once at start-up, so a filter combination is computed once."""
+    key = (category, city, frm, to)
+    if key in _CACHE:
+        return _CACHE[key]
+    if len(_CACHE) >= _CACHE_MAX:
+        _CACHE.clear()
+    value = compute(category, city, frm, to)
+    _CACHE[key] = value
+    return value
+
+
+def check_filters(category, city, frm, to):
+    """Reject a filter that matches nothing instead of answering with empty charts."""
+    if category != "ALL" and category not in CATS:
+        raise HTTPException(400, "unknown category; use ALL or one of: " + ", ".join(CATS))
+    if city != "ALL" and city not in CITIES:
+        raise HTTPException(400, "unknown city; use ALL or one of: " + ", ".join(CITIES))
+    for label, value in (("frm", frm), ("to", to)):
+        if value and value not in MONTHS:
+            raise HTTPException(
+                400, "unknown month in %s; use YYYY-MM from %s to %s" % (label, MONTHS[0], MONTHS[-1])
+            )
 
 
 def compute(category, city, frm, to):
@@ -95,25 +139,33 @@ def home():
 
 
 @app.get("/api/health")
-def health():
-    return {"ok": True, "rows": len(ROWS), "months": len(MONTHS), "dataset": "Noor Store orders 2025"}
+def health(request: Request):
+    return hardening.cached_json(
+        request,
+        {"ok": True, "rows": len(ROWS), "months": len(MONTHS), "dataset": "Noor Store orders 2025"},
+        max_age=300,
+    )
 
 
 @app.get("/api/meta")
-def meta():
-    return {"categories": CATS, "cities": CITIES, "months": MONTHS}
+def meta(request: Request):
+    return hardening.cached_json(
+        request, {"categories": CATS, "cities": CITIES, "months": MONTHS}, max_age=300
+    )
 
 
 @app.get("/api/analysis")
-def analysis(category: str = Query(default="ALL"), city: str = Query(default="ALL"),
+def analysis(request: Request, category: str = Query(default="ALL"), city: str = Query(default="ALL"),
              frm: str = Query(default=""), to: str = Query(default="")):
-    return compute(category, city, frm, to)
+    check_filters(category, city, frm, to)
+    return hardening.cached_json(request, compute_cached(category, city, frm, to))
 
 
 @app.get("/api/report.csv")
 def report_csv(category: str = Query(default="ALL"), city: str = Query(default="ALL"),
                frm: str = Query(default=""), to: str = Query(default="")):
-    a = compute(category, city, frm, to)
+    check_filters(category, city, frm, to)
+    a = compute_cached(category, city, frm, to)
     rows = [["section", "name", "revenue_egp", "orders", "share"]]
     for sec in ("monthly", "categories", "cities", "payments"):
         for x in a[sec]:
@@ -126,6 +178,7 @@ def report_csv(category: str = Query(default="ALL"), city: str = Query(default="
 @app.get("/api/orders.csv")
 def orders_csv(category: str = Query(default="ALL"), city: str = Query(default="ALL"),
                frm: str = Query(default=""), to: str = Query(default="")):
+    check_filters(category, city, frm, to)
     rows = pick(category, city, frm, to)
     head = ["order_id", "order_date", "customer_id", "product", "category", "quantity", "unit_price_egp",
             "discount_pct", "city", "payment_method", "status", "revenue_egp"]
@@ -163,7 +216,16 @@ def get_month_notes():
 
 
 @app.post("/api/month-notes", status_code=201)
-def post_month_note(n: NoteIn):
+def post_month_note(n: NoteIn, request: Request):
+    ok, retry_after = hardening.limiter.allow(
+        "note:" + hardening.client_key(request), 10, 600
+    )
+    if not ok:
+        raise HTTPException(
+            429,
+            "too many notes from this client; try again in %d seconds" % retry_after,
+            headers={"Retry-After": str(retry_after)},
+        )
     if not month_notes.enabled():
         raise HTTPException(503, "database not configured")
     if n.month not in MONTHS:
