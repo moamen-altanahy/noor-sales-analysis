@@ -215,5 +215,5 @@ def test_the_note_list_carries_the_month_revenue(client, monkeypatch):
 def test_the_page_carries_the_what_changed_badge(client):
     body = client.get("/").text
     assert "upgrade-badge" in body
-    assert '"tests": 28' in body
+    assert '"tests": 29' in body
     assert "what changed" in body
