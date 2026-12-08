@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from pydantic import BaseModel
 
-from . import hardening, month_notes
+from . import hardening, month_notes, whats_new
 from .ui import PAGE
 
 log = logging.getLogger("noor.sales")
@@ -135,7 +135,7 @@ def compute(category, city, frm, to):
 
 @app.get("/", response_class=HTMLResponse)
 def home():
-    return PAGE
+    return PAGE.replace("</body>", whats_new.BADGE + "</body>")
 
 
 @app.get("/api/health")

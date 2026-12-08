@@ -210,3 +210,10 @@ def test_the_note_list_carries_the_month_revenue(client, monkeypatch):
     body = client.get("/api/month-notes").json()
     assert body["notes"][0]["month"] == "2025-03"
     assert body["notes"][0]["revenue"] > 0
+
+
+def test_the_page_carries_the_what_changed_badge(client):
+    body = client.get("/").text
+    assert "upgrade-badge" in body
+    assert '"tests": 28' in body
+    assert "what changed" in body
