@@ -1,4 +1,34 @@
 {
-  "generated": false,
-  "note": "written by CI"
+  "generated": true,
+  "generatedAt": "2026-12-18T10:59:27.155516+00:00",
+  "commit": "83e631cc4ebcd71cc066b83f71dc4c43f18dc2e1",
+  "branch": "main",
+  "runId": "50281082047",
+  "runUrl": "https://github.com/moamen-altanahy/noor-sales-analysis/actions/runs/50281082047",
+  "tests": {
+    "unit": 35,
+    "integration": 0,
+    "e2e": 8,
+    "total": 43,
+    "passed": 43,
+    "failed": 0
+  },
+  "coverage": {
+    "statements": 86.9205298013245,
+    "branches": 86.9205298013245,
+    "functions": 86.9205298013245,
+    "lines": 86.9205298013245
+  },
+  "load": {
+    "p95Ms": 28.7,
+    "requests": 200,
+    "errors": 200
+  },
+  "whatsNew": [
+    "A production status page at /status generated from the CI run.",
+    "A /health endpoint that checks the dataset loaded, with no login.",
+    "JSON access logs with a request id on every answer.",
+    "An internal error sink at /api/errors with a summary endpoint.",
+    "CI on GitHub Actions: pytest with coverage, end-to-end checks, a load test with a p95 budget, status numbers committed back."
+  ]
 }
