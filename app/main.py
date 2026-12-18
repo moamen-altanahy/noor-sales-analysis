@@ -29,6 +29,17 @@ MONTHS = sorted({r["month"] for r in ROWS})
 app = FastAPI(title="Noor Store sales analysis", docs_url="/docs", redoc_url=None)
 app.add_middleware(hardening.Hardening)
 
+# Operations surface (ops/kit_fastapi.py): /health, /status, /status.json and the error sink.
+from ops import kit_fastapi as kit  # noqa: E402
+
+
+def _dataset_ready():
+    if not ROWS:
+        raise RuntimeError("the sales dataset is empty")
+
+
+kit.install(app, app_name="Noor Store Sales Analysis", db_check=_dataset_ready)
+
 
 @app.exception_handler(Exception)
 async def _unhandled(request: Request, exc: Exception):
