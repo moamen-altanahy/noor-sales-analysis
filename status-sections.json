@@ -1,0 +1,34 @@
+{
+  "docs": {
+    "architecture": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/docs/ARCHITECTURE.md",
+    "decisions": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/docs/DECISIONS.md",
+    "runbook": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/docs/RUNBOOK.md",
+    "caseStudy": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/docs/CASE-STUDY.md",
+    "ci": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/.github/workflows/ci.yml",
+    "loadTest": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/scripts/load-test.mjs"
+  },
+  "security": {
+    "audit": null,
+    "note": "Read-only analysis API over a database table: there are no business writes to audit.",
+    "rateLimit": "per client, from the environment (RATE_LIMIT / WRITE_LIMIT_PER_HOUR)",
+    "evidence": [
+      {
+        "label": "docs/DECISIONS.md",
+        "href": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/docs/DECISIONS.md"
+      }
+    ]
+  },
+  "seed": {
+    "script": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/app/seed.py",
+    "label": "2388 real order lines"
+  },
+  "staging": {},
+  "monitoring": {},
+  "demo": {
+    "validation": {
+      "method": "GET",
+      "path": "/api/analysis?category=NOPE"
+    }
+  },
+  "p95BudgetMs": 2000
+}
