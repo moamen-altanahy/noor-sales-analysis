@@ -10,7 +10,7 @@ Answers the questions a store owner asks about a year of sales: what grew, what 
 
 - Runtime: Python 3.11, FastAPI, pandas-free CSV pipeline, static dashboard
 - Entry points: api/index.py (Vercel function), app/main.py (API + page), data/sales_clean.csv (dataset)
-- Data: CSV dataset loaded at start: orders by month, city, category and channel
+- Data: a `sales` table in Postgres (SQLite locally) loaded from `data/sales_clean.csv` by `app/seed.py`, with indexes on month, city, category and their combination; the API filters in SQL and aggregates the selected rows
 - Operations endpoints added by the production kit: `GET /health`, `GET /status`, `GET /status.json`,
   `POST /api/errors`, `GET /api/errors/summary`.
 

@@ -8,7 +8,14 @@ Each decision below is the one the running deployment actually takes, with the r
 typed into the page would be a claim; this is a measurement. The committed copy says `"generated": false`
 until a real run replaces it, so an unmeasured deployment is visible as one.
 
-## 2. One operations surface for every project
+## 2. The data lives in a database, not in the code
+
+The sales file is loaded once into a `sales` table with indexes on `month`, `city`, `category` and
+`(month, city, category)`. Every request filters in SQL on those columns and aggregates the rows it gets
+back, so the numbers come from the database rather than from a file baked into the app. Postgres is used
+when `DATABASE_URL` is set; SQLite is the local and test fallback, with the same SQL.
+
+## 3. One operations surface for every project
 
 `/health`, `/status`, `/status.json`, `/api/errors` and `/api/errors/summary` are the same shape in every
 project of the set, so a monitor, a load test and a reviewer only have to learn them once.

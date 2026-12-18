@@ -1,5 +1,6 @@
 {
   "items": [
+    "The sales data now lives in a database with indexes on month, city and category, and every answer is a SQL query instead of a file read at start-up.",
     "A production status page at /status generated from the CI run.",
     "A /health endpoint that checks the dataset loaded, with no login.",
     "JSON access logs with a request id on every answer.",

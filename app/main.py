@@ -15,16 +15,30 @@ from .ui import PAGE
 
 log = logging.getLogger("noor.sales")
 
-DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "sales_clean.csv")
-ROWS = []
-with open(DATA, encoding="utf-8-sig", newline="") as fh:
-    for r in csv.DictReader(fh):
-        r["quantity"] = int(float(r["quantity"]))
-        r["revenue_egp"] = float(r["revenue_egp"])
-        ROWS.append(r)
-CATS = sorted({r["category"] for r in ROWS})
-CITIES = sorted({r["city"] for r in ROWS})
-MONTHS = sorted({r["month"] for r in ROWS})
+from .db import Database
+from . import seed as seed_data
+
+_db = None
+
+
+def db():
+    """One database handle per process: Postgres when DATABASE_URL is set, SQLite otherwise."""
+    global _db
+    if _db is None:
+        _db = Database()
+        seed_data.ensure(_db)
+    return _db
+
+
+def _distinct(column):
+    return [r["v"] for r in db().query(f"SELECT DISTINCT {column} AS v FROM sales ORDER BY v")]
+
+
+ROWS = []  # kept for callers that import it; the rows themselves now come from the database
+CATS = _distinct("category")
+CITIES = _distinct("city")
+MONTHS = _distinct("month")
+ROW_COUNT = int(db().query("SELECT COUNT(*) AS n FROM sales")[0]["n"])
 
 app = FastAPI(title="Noor Store sales analysis", docs_url="/docs", redoc_url=None)
 app.add_middleware(hardening.Hardening)
@@ -34,8 +48,8 @@ from ops import kit_fastapi as kit  # noqa: E402
 
 
 def _dataset_ready():
-    if not ROWS:
-        raise RuntimeError("the sales dataset is empty")
+    if not int(db().query("SELECT COUNT(*) AS n FROM sales")[0]["n"]):
+        raise RuntimeError("the sales table is empty")
 
 
 kit.install(app, app_name="Noor Store Sales Analysis", db_check=_dataset_ready)
@@ -61,18 +75,22 @@ def _csv(name, header, rows):
 
 
 def pick(category, city, frm, to):
-    out = []
-    for r in ROWS:
-        if category != "ALL" and r["category"] != category:
-            continue
-        if city != "ALL" and r["city"] != city:
-            continue
-        if frm and r["month"] < frm:
-            continue
-        if to and r["month"] > to:
-            continue
-        out.append(r)
-    return out
+    """The filter runs in the database, on the indexed columns; the aggregation runs on the result."""
+    where, params = [], []
+    if category != "ALL":
+        where.append("category = ?")
+        params.append(category)
+    if city != "ALL":
+        where.append("city = ?")
+        params.append(city)
+    if frm:
+        where.append("month >= ?")
+        params.append(frm)
+    if to:
+        where.append("month <= ?")
+        params.append(to)
+    clause = ("WHERE " + " AND ".join(where)) if where else ""
+    return db().query(f"SELECT * FROM sales {clause} ORDER BY order_date, order_id", tuple(params))
 
 
 _CACHE = {}
@@ -153,7 +171,7 @@ def home():
 def health(request: Request):
     return hardening.cached_json(
         request,
-        {"ok": True, "rows": len(ROWS), "months": len(MONTHS), "dataset": "Noor Store orders 2025"},
+        {"ok": True, "rows": ROW_COUNT, "months": len(MONTHS), "dataset": "Noor Store orders 2025"},
         max_age=300,
     )
 
@@ -197,10 +215,8 @@ def orders_csv(category: str = Query(default="ALL"), city: str = Query(default="
 
 
 MONTH_STATS = {}
-for _r in ROWS:
-    _s = MONTH_STATS.setdefault(_r["month"], {"month": _r["month"], "revenue": 0.0, "orders": 0})
-    _s["revenue"] += _r["revenue_egp"]
-    _s["orders"] += 1
+for _r in db().query("SELECT month, SUM(revenue_egp) AS revenue, COUNT(*) AS orders FROM sales GROUP BY month"):
+    MONTH_STATS[_r["month"]] = {"month": _r["month"], "revenue": float(_r["revenue"]), "orders": int(_r["orders"])}
 for _s in MONTH_STATS.values():
     _s["revenue"] = round(_s["revenue"], 2)
 PAGE = PAGE.replace("{months}", "".join("<option>%s</option>" % m_ for m_ in MONTHS))

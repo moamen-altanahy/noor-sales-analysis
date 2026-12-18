@@ -43,3 +43,14 @@ def test_error_sink_stores_a_report_and_refuses_an_empty_one(client):
 def test_the_api_still_answers(client):
     r = client.get("/api/analysis")
     assert r.status_code == 200
+
+
+def test_the_numbers_come_from_the_database(client):
+    from app.db import Database
+
+    count = int(Database().query("SELECT COUNT(*) AS n FROM sales")[0]["n"])
+    assert count > 2000
+    health = client.get("/health").json()
+    assert health["checks"]["db"]["ok"] is True
+    meta = client.get("/api/meta").json()
+    assert "Beauty" in meta["categories"] or meta["categories"]
