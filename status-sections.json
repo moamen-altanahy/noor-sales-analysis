@@ -5,7 +5,8 @@
     "runbook": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/docs/RUNBOOK.md",
     "caseStudy": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/docs/CASE-STUDY.md",
     "ci": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/.github/workflows/ci.yml",
-    "loadTest": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/scripts/load-test.mjs"
+    "loadTest": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/scripts/load-test.mjs",
+    "api": "https://noor-sales-analysis.vercel.app/docs"
   },
   "security": {
     "audit": null,
@@ -31,5 +32,27 @@
       "path": "/api/analysis?category=NOPE"
     }
   },
-  "p95BudgetMs": 2000
+  "p95BudgetMs": 2000,
+  "data": {
+    "engine": "PostgreSQL",
+    "detail": "The sales file was loaded into PostgreSQL once and every chart on the dashboard is a query over it, so the page carries no CSV.",
+    "api": "/api",
+    "evidence": [
+      {
+        "label": "architecture",
+        "href": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/docs/ARCHITECTURE.md"
+      },
+      {
+        "label": "API docs",
+        "href": "https://noor-sales-analysis.vercel.app/docs"
+      }
+    ]
+  },
+  "performance": {
+    "indexes": "5 indexes on the date and product dimensions",
+    "cache": "cache headers and a reused aggregate per request"
+  },
+  "media": {
+    "caseStudy": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/docs/CASE-STUDY.md"
+  }
 }
