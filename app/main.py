@@ -52,7 +52,10 @@ def _dataset_ready():
         raise RuntimeError("the sales table is empty")
 
 
-kit.install(app, app_name="Noor Store Sales Analysis", db_check=_dataset_ready)
+from app.demo_probe import rollback_probe  # noqa: E402
+
+kit.install(app, app_name="Noor Store Sales Analysis", db_check=_dataset_ready,
+            demo_txn=lambda: rollback_probe(db()))
 
 
 @app.exception_handler(Exception)
