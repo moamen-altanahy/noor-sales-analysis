@@ -1,48 +1,67 @@
-# Runbook — Noor Store Sales Data Analysis
+# Runbook — Noor Store sales analysis
 
-## Run it locally
+## 1. Check the service
+
+```bash
+curl -s https://noor-sales-analysis.vercel.app/api/health | jq .
+curl -s https://noor-sales-analysis.vercel.app/api/meta | jq .
+```
+
+`/api/health` checks the database. `/api/meta` returns the row counts and the period covered, which is the fastest
+way to see that the cleaned data landed.
+
+## 2. Rebuild the analysis and the reports
 
 ```bash
 pip install -r requirements.txt
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+python analysis.py            # cleans, computes the KPIs, writes the charts and the Excel workbook
+python report.py              # builds Sales_Analysis_Report_2025.pdf
+python executive_summary.py   # builds executive-summary-ar-en.pdf
 ```
 
-Then open http://127.0.0.1:8000/health — it answers `{"status":"ok"}` when the database is reachable.
+## 3. Run the app locally
 
-## Environment
+```bash
+python -m app.seed            # loads the cleaned rows into SQLite, or Postgres when DATABASE_URL is set
+uvicorn app.main:app --reload # http://127.0.0.1:8000
+```
+
+## 4. Environment
 
 | Variable | Meaning |
 | --- | --- |
-| `PORT` | Port the app listens on |
-| `DATABASE_URL` | Database connection string where the project uses a server |
-| `RATE_LIMIT` / `WRITE_LIMIT_PER_HOUR` | Per-client request budgets |
-| `GIT_COMMIT` | Commit shown on `/health`; CI sets it |
-| `APP_VERSION` | Version shown on `/health` |
+| `DATABASE_URL` | Postgres connection string; unset means SQLite |
+| `RATE_LIMIT` | writes per client in the rolling window |
+| `APP_VERSION` | reported on `/api/health` |
 
-## Tests
+## 5. Tests, the way CI runs them
 
 ```bash
-python -m pytest -q
-node scripts/load-test.mjs        # p95 against a running copy
+pytest -q                     # analysis and API tests
+python tests/e2e_http.py      # end-to-end against a running app
+node scripts/load-test.mjs    # 200 requests; read the error count too
+python status_report.py       # writes status.json from those outputs
 ```
 
-## Deploy
+## 6. Deploy
 
-Push to `main`; CI runs the suite, writes `status.json`, commits it back, and the host deploys that commit.
-Push to `staging` for the second deployment with its own data.
+Push to `main`; Vercel builds with the Python runtime and `DATABASE_URL` comes from the project settings.
 
-## Rollback
+## 7. Rollback
 
-Revert the bad commit on `main` and push. The host redeploys the previous commit; `status.json` follows it,
-so the status page always describes the code that is serving.
+Revert the commit and push; Vercel redeploys the previous build. The database is external and `app/db.py` only
+creates tables.
 
-## Restore from backup
+## 8. When something looks wrong
 
-The data is a committed CSV (`data/sales_clean.csv`) built from `data/sales_raw.csv` by `analysis.py`; restoring means re-running that script, which is deterministic.
+1. `GET /api/meta` — if the counts are zero the seed did not run.
+2. `GET /api/analysis?category=...&city=...` — the same numbers the page shows, for one filter.
+3. Compare with the workbook: the two come from the same cleaned file, so a difference means one of them is stale.
+4. Read the load block in `status.json` including its error count before believing its p95.
 
-## When something looks wrong
-
-1. `curl -s <url>/health` — 503 means a dependency is down; the body names which one.
-2. `<url>/status` — the numbers from the last CI run, including the run link.
-3. Grep the log for the request id the user reported: `requestId=<id>`.
-4. `curl -s <url>/api/errors/summary` — the last client-side errors with their request ids.
+| Symptom | Likely cause | What to do |
+| --- | --- | --- |
+| Revenue differs from the workbook | one of them was built before the last data change | re-run `analysis.py` and reseed |
+| A month note is missing | it was written against an unknown month | the API refuses it; read the body |
+| CSV export empty | the filter matches nothing | clear the filter and try again |
+| Status page numbers contradict each other | the committed file came from a bad run | re-run the pipeline |

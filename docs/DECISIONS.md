@@ -1,49 +1,46 @@
-# Technical decisions — Noor Store Sales Data Analysis
+# Technical decisions — Noor Store analysis
 
-Each decision below is the one the running deployment actually takes, with the reason and the cost.
+## D-001 — Clean in a script, keep the raw file
 
-## 1. Status numbers are generated files
+**Chosen.** `data/sales_raw.csv` (2,435 rows) stays untouched; `analysis.py` produces `data/sales_clean.csv`
+(2,388 rows) and reports what it dropped.
+**Rejected.** Cleaning the file once and shipping only the clean version.
+**Why.** The 47 dropped rows are part of the story, and a reviewer has to be able to re-run the cleaning and get
+the same result.
+**Cost.** Two files to keep in step, and every downstream artifact has to name which one it used.
 
-`status.json` is written by CI from the runner's own output and committed back with `[skip ci]`. A number
-typed into the page would be a claim; this is a measurement. The committed copy says `"generated": false`
-until a real run replaces it, so an unmeasured deployment is visible as one.
+## D-002 — Delivered orders only
 
-## 2. The data lives in a database, not in the code
+**Chosen.** Revenue and every KPI count delivered orders (2,112 of the 2,388), which is why the headline is
+2,864,706 EGP and not the raw sum.
+**Rejected.** Summing every row, which inflates revenue with cancellations and returns.
+**Why.** A shop owner reading "revenue" means money that was actually collected.
+**Cost.** The return rate (5.5%) has to be reported next to revenue or the number looks better than the business.
 
-The sales file is loaded once into a `sales` table with indexes on `month`, `city`, `category` and
-`(month, city, category)`. Every request filters in SQL on those columns and aggregates the rows it gets
-back, so the numbers come from the database rather than from a file baked into the app. Postgres is used
-when `DATABASE_URL` is set; SQLite is the local and test fallback, with the same SQL.
+## D-003 — The same analysis behind the API and in the files
 
-## 3. One operations surface for every project
+**Chosen.** The app, the Excel workbook and the PDF are built from the same cleaned data and the same rules.
+**Rejected.** A dashboard with its own queries that drift from the report.
+**Why.** Two answers to "what was revenue in November" destroys trust in both.
+**Cost.** A change to a definition means regenerating the workbook and the PDF, not only the app.
 
-`/health`, `/status`, `/status.json`, `/api/errors` and `/api/errors/summary` are the same shape in every
-project of the set, so a monitor, a load test and a reviewer only have to learn them once.
+## D-004 — Notes are rows with an audit trail
 
-## 3. The access log is JSON lines on stdout
+**Chosen.** `POST /api/month-notes` writes a note per month plus an `audit_log` row with actor and request id.
+**Rejected.** A free-text field in the page.
+**Why.** "November was high because of the air-fryer campaign" is context the next reader needs, with a date.
+**Cost.** One more table and one more list to read.
 
-One object per request with the request id, method, path, status and duration. Any collector reads it
-without a parser, and the request id matches the one the user sees in an error message.
+## D-005 — Numbers on the status page come from the run
 
-## 4. Error tracking is internal
-
-The browser posts uncaught errors to `POST /api/errors`; the row keeps the message, stack, url, user agent
-and request id. The summary endpoint reports the count and the last few. No third-party account is needed
-and none is assumed, so the tracking works on any host.
-
-## 5. Rate limits are configuration
-
-The limit and window come from the environment (`RATE_LIMIT`, `WRITE_LIMIT_PER_HOUR`), so the CI run can
-raise them and the login and write routes keep their own tighter budgets.
-
-## 6. Every answer is recomputed per request
+**Chosen.** `status_report.py` writes `status.json` from the test, e2e and load outputs.
+**Rejected.** Typed numbers.
+**Why.** A generated file exposes a broken run instead of hiding it.
+**Cost.** The current file exposes one: the load block records 200 errors in 200 requests, so the p95 it prints
+is meaningless until a clean run replaces it.
 
 ## Limits of the free tier
 
-- The dataset is small enough to keep in memory, so the app recomputes every answer per request instead of caching; a larger dataset would move to a database and a cache.
-
-## What is deliberately not here
-
-- No background worker, queue or cron that the hosting plan does not provide.
-- No claim of a global rate limit where the host runs several stateless instances.
-- No customer data, no real personal data and no shared credentials in the seed.
+- No restore drill recorded.
+- No staging deployment with its own database.
+- The load numbers in the committed status file come from a failing run.
