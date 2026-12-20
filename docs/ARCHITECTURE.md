@@ -48,5 +48,5 @@ failed, and a load block of 200 requests with 200 errors — so the test count i
 
 - The load block in the committed `status.json` records an error on every request; the response-time figure is
   not a performance claim until a clean run replaces it.
-- No restore drill recorded.
+- A restore drill runs and its report is committed: `scripts/restore-drill.py` restores a backup into a scratch database and compares every table's row count; the last run compared 1 tables and 2388 rows and they matched (`docs/restore-drill.json`).
 - The store data is a generated dataset shaped to a realistic Egyptian store, not a live shop's export.

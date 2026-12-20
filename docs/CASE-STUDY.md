@@ -56,7 +56,7 @@ which.
 ## What is deliberately not there
 
 No forecast for next year: the request was a review, and a forecast on one year of data would be a guess dressed
-as analysis. No restore drill recorded. No staging deployment with its own database.
+as analysis. A restore drill runs (scripts/restore-drill.py) and its report is committed at `docs/restore-drill.json`: 1 tables and 2388 rows matched after restoring a backup into a scratch database. Staging is not live yet: the branch and the Vercel project exist and the deploy is scheduled.
 
 ---
 

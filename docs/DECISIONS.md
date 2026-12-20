@@ -41,6 +41,6 @@ is meaningless until a clean run replaces it.
 
 ## Limits of the free tier
 
-- No restore drill recorded.
-- No staging deployment with its own database.
+- A restore drill runs and its report is committed: `scripts/restore-drill.py` restores a backup into a scratch database and compares every table's row count; the last run compared 1 tables and 2388 rows and they matched (`docs/restore-drill.json`).
+- No staging deployment is live yet: the branch and the Vercel project exist and the deploy is scheduled.
 - The load numbers in the committed status file come from a failing run.

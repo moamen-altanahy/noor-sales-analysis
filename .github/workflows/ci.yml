@@ -60,7 +60,7 @@ jobs:
 
       - name: Load test (p95 budget 2000 ms)
         env:
-          LOAD_URL: http://127.0.0.1:8000/api/summary
+          LOAD_URL: http://127.0.0.1:8000/api/analysis
           LOAD_REQUESTS: '200'
           LOAD_CONCURRENCY: '10'
           LOAD_OUT: load-results.json
