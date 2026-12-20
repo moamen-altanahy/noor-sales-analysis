@@ -35,13 +35,17 @@ def _distinct(column):
 
 
 ROWS = []  # kept for callers that import it; the rows themselves now come from the database
-CATS = _distinct("category")
-CITIES = _distinct("city")
-MONTHS = _distinct("month")
-ROW_COUNT = int(db().query("SELECT COUNT(*) AS n FROM sales")[0]["n"])
+CATS, CITIES, MONTHS, ROW_COUNT = [], [], [], 0
+_PAGE_TEMPLATE = PAGE
 
 app = FastAPI(title="Noor Store sales analysis", docs_url="/docs", redoc_url=None)
 app.add_middleware(hardening.Hardening)
+
+
+@app.on_event("startup")
+def _refresh_dataset_state():
+    # A database that was asleep at import gets a second chance before the first request.
+    load_dataset_state()
 
 # Operations surface (ops/kit_fastapi.py): /health, /status, /status.json and the error sink.
 from ops import kit_fastapi as kit  # noqa: E402
@@ -218,11 +222,34 @@ def orders_csv(category: str = Query(default="ALL"), city: str = Query(default="
 
 
 MONTH_STATS = {}
-for _r in db().query("SELECT month, SUM(revenue_egp) AS revenue, COUNT(*) AS orders FROM sales GROUP BY month"):
-    MONTH_STATS[_r["month"]] = {"month": _r["month"], "revenue": float(_r["revenue"]), "orders": int(_r["orders"])}
-for _s in MONTH_STATS.values():
-    _s["revenue"] = round(_s["revenue"], 2)
-PAGE = PAGE.replace("{months}", "".join("<option>%s</option>" % m_ for m_ in MONTHS))
+
+
+def load_dataset_state():
+    """Read the facets the pages need - and never let a database problem reach import time.
+
+    A module-level query that raises takes every route down with it: that is exactly how dukkan
+    answered FUNCTION_INVOCATION_FAILED on Postgres for ten minutes tonight. A sleeping database,
+    an empty one, or a schema that is still being created must leave the app importable, so this
+    runs again on startup and any failure here is reported on /health rather than thrown.
+    """
+    global CATS, CITIES, MONTHS, ROW_COUNT, PAGE
+    try:
+        cats = _distinct("category")
+        cities = _distinct("city")
+        months = _distinct("month")
+        count = int(db().query("SELECT COUNT(*) AS n FROM sales")[0]["n"])
+        stats = {}
+        for r in db().query("SELECT month, SUM(revenue_egp) AS revenue, COUNT(*) AS orders FROM sales GROUP BY month"):
+            stats[r["month"]] = {"month": r["month"], "revenue": round(float(r["revenue"]), 2), "orders": int(r["orders"])}
+    except Exception:  # noqa: BLE001 - the app has to stay importable; /health reports the rest
+        return
+    CATS, CITIES, MONTHS, ROW_COUNT = cats, cities, months, count
+    MONTH_STATS.clear()
+    MONTH_STATS.update(stats)
+    PAGE = _PAGE_TEMPLATE.replace("{months}", "".join("<option>%s</option>" % m_ for m_ in MONTHS))
+
+
+load_dataset_state()
 
 
 class NoteIn(BaseModel):
