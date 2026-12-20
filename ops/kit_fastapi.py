@@ -108,7 +108,7 @@ def install(app, *, app_name: str = "app", db_check=None, cache_check=None,
             "status": "ok" if ok else "degraded",
             "app": app_name,
             "version": app_version,
-            "commit": os.environ.get("GIT_COMMIT", os.environ.get("VERCEL_GIT_COMMIT_SHA", "dev"))[:12],
+            "commit": (os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("GIT_COMMIT") or "dev")[:12],
             "uptimeSeconds": round(time.time() - STARTED_AT),
             "checks": checks,
         }
