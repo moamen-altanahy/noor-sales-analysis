@@ -72,5 +72,6 @@
   },
   "media": {
     "caseStudy": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/docs/CASE-STUDY.md"
-  }
+  },
+  "numbersUrl": "https://raw.githubusercontent.com/moamen-altanahy/noor-sales-analysis/main/status.json"
 }
