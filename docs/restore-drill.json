@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "source": "noor_sales.db",
+  "startedAt": "2026-12-20T00:04:06Z",
+  "tables": {
+    "sales": 2388
+  },
+  "restored": {
+    "sales": 2388
+  },
+  "rows": 2388,
+  "summary": "backup and restore drill run 2026-12-20T00:04:06Z: 1 tables and 2388 rows in the live database, identical after restoring the backup into a scratch file",
+  "finishedAt": "2026-12-20T00:04:06Z"
+}

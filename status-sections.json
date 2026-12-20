@@ -25,7 +25,13 @@
     "detail": "app/seed.py loads the real 2025 order file into the sales table once, with indexes, so the API answers from a database. An unknown category or month is refused with a 400 that lists the accepted values, and an empty filter result returns zeros rather than an error."
   },
   "staging": {},
-  "monitoring": {},
+  "monitoring": {
+    "drill": {
+      "ok": true,
+      "summary": "backup and restore drill run 2026-12-20T00:04:06Z: 1 tables and 2388 rows in the live database, identical after restoring the backup into a scratch file",
+      "log": "https://github.com/moamen-altanahy/noor-sales-analysis/raw/main/docs/restore-drill.json"
+    }
+  },
   "demo": {
     "validation": {
       "method": "GET",
