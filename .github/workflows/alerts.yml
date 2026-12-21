@@ -6,7 +6,7 @@ name: Alerts
 
 on:
   schedule:
-    - cron: '41 */2 * * *'
+    - cron: '41 */6 * * *'
   workflow_dispatch:
 
 permissions:

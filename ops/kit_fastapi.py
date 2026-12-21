@@ -79,6 +79,19 @@ def _commit_id() -> str:
 
 
 
+def _labelled(body: str, source: str) -> str:
+    """Whichever copy answers, the body says so: a silent fallback lets a stale page pass for a
+    fresh one, and nobody reading it can tell."""
+    try:
+        parsed = json.loads(body)
+        if isinstance(parsed, dict):
+            parsed["source"] = source
+            return json.dumps(parsed, ensure_ascii=False)
+    except Exception:  # noqa: BLE001 - an unparseable body is returned untouched
+        pass
+    return body
+
+
 def _fresh_status_body(status_path: Path) -> str:
     """Read the numbers from the branch at request time, as the page does, and fall back to the
     baked copy. An endpoint that answers a stale file while the page answers fresh numbers is a
@@ -92,18 +105,18 @@ def _fresh_status_body(status_path: Path) -> str:
     except Exception:  # noqa: BLE001 - no config means the baked copy is all there is
         url = None
     if not url:
-        return baked
+        return _labelled(baked, "baked")
     try:
         request = urllib.request.Request(url, headers={"User-Agent": "status-endpoint"})
-        with urllib.request.urlopen(request, timeout=2.0) as answer:
+        with urllib.request.urlopen(request, timeout=6.0) as answer:
             parsed = json.loads(answer.read().decode("utf-8"))
         body = parsed.get("ci") if isinstance(parsed.get("ci"), dict) and parsed["ci"].get("tests") else parsed
         if not isinstance(body, dict) or not body.get("tests"):
-            return baked
+            return _labelled(baked, "baked")
         body["source"] = "branch"
         return json.dumps(body, ensure_ascii=False)
     except Exception:  # noqa: BLE001 - the baked copy is the fallback and says so
-        return baked
+        return _labelled(baked, "baked")
 
 
 def install(app, *, app_name: str = "app", db_check=None, cache_check=None,
