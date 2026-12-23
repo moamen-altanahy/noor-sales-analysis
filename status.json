@@ -1,10 +1,10 @@
 {
   "generated": true,
-  "generatedAt": "2026-12-21T07:15:33.875272+00:00",
-  "commit": "5bc8f035e1200e5d3a7d4af4e4ac5ce757040e50",
+  "generatedAt": "2026-12-23T04:48:47.420954+00:00",
+  "commit": "eda500cd5eaf2ce124bdc5dffd9a737fba5f0d18",
   "branch": "main",
-  "runId": "50749592215",
-  "runUrl": "https://github.com/moamen-altanahy/noor-sales-analysis/actions/runs/50749592215",
+  "runId": "51250265820",
+  "runUrl": "https://github.com/moamen-altanahy/noor-sales-analysis/actions/runs/51250265820",
   "audit": {
     "tool": "pip-audit",
     "critical": 0,
@@ -13,25 +13,25 @@
     "low": 0,
     "total": 17,
     "note": "pip-audit reports advisories without severity scores",
-    "at": "2026-12-21"
+    "at": "2026-12-23"
   },
   "tests": {
     "valid": true,
-    "unit": 36,
+    "unit": 37,
     "integration": 0,
     "e2e": 8,
-    "total": 44,
-    "passed": 44,
+    "total": 45,
+    "passed": 45,
     "failed": 0
   },
   "coverage": {
-    "statements": 79.50920245398773,
-    "branches": 79.50920245398773,
-    "functions": 79.50920245398773,
-    "lines": 79.50920245398773
+    "statements": 79.83392645314353,
+    "branches": 79.83392645314353,
+    "functions": 79.83392645314353,
+    "lines": 79.83392645314353
   },
   "load": {
-    "p95Ms": 35.6,
+    "p95Ms": 23.2,
     "requests": 200,
     "errors": 0,
     "rateLimited": 0
