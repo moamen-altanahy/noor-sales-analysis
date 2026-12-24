@@ -229,3 +229,9 @@ def test_api_metrics_reports_latency_percentiles(client):
     assert body['latencyMs']['p50'] is not None
     assert body['latencyMs']['p95'] >= body['latencyMs']['p50']
     assert 'per process' in body['note']
+
+
+def test_health_reports_the_commit_that_answered(client):
+    body = client.get('/api/health').json()
+    assert body.get('commit'), 'health must say which build answered'
+    assert len(body['commit']) <= 12

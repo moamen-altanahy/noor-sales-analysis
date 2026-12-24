@@ -174,11 +174,24 @@ def home():
     return PAGE.replace("</body>", whats_new.BADGE + "</body>")
 
 
+def _local_commit():
+    """The sha of the checkout, for a run outside Vercel. Never raises: a health check must answer."""
+    try:
+        import subprocess
+        return subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
+                              timeout=2, cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+                              ).stdout.strip() or "dev"
+    except Exception:  # noqa: BLE001
+        return "dev"
+
+
 @app.get("/api/health")
 def health(request: Request):
     return hardening.cached_json(
         request,
-        {"ok": True, "rows": ROW_COUNT, "months": len(MONTHS), "dataset": "Noor Store orders 2025"},
+        {"ok": True, "rows": ROW_COUNT, "months": len(MONTHS), "dataset": "Noor Store orders 2025",
+         # Which build answered. Vercel sets the sha; locally it is whatever git says, or "dev".
+         "commit": (os.environ.get("VERCEL_GIT_COMMIT_SHA") or _local_commit())[:12]},
         max_age=300,
     )
 
