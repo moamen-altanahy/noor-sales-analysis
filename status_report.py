@@ -80,6 +80,7 @@ def main() -> None:
     parser.add_argument("--load", default="load-results.json")
     parser.add_argument("--audit", default="audit.json")
     parser.add_argument("--e2e", default="e2e.log")
+    parser.add_argument("--browser", default="browser.log")
     parser.add_argument("--whats-new", default="docs/whats-new.json")
     parser.add_argument("--out", default="status.json")
     args = parser.parse_args()
