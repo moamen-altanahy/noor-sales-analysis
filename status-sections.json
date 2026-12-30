@@ -73,7 +73,8 @@
     "cache": "cache headers and a reused aggregate per request"
   },
   "media": {
-    "caseStudy": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/docs/CASE-STUDY.md"
+    "caseStudy": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/docs/CASE-STUDY.md",
+    "video": "/demo/video"
   },
   "numbersUrl": "https://raw.githubusercontent.com/moamen-altanahy/noor-sales-analysis/main/status.json",
   "limits": [
