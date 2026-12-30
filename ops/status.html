@@ -198,16 +198,25 @@
   const vuln = aud
     ? `${aud.tool}: ${aud.total || 0} advisories, ${aud.critical || 0} critical, ${aud.high || 0} high, ${aud.moderate || 0} moderate, ${aud.low || 0} low${aud.note ? ' (' + aud.note + ')' : ''} - run ${aud.at}`
     : (sec.vulnerability || null);
+  // A read-only API has no writes, so there is nothing for an audit log to record. That is not the
+  // same as missing evidence: the row turns on only when the config says why there are no writes and
+  // points at a test that proves the limit refuses, so the claim is checked rather than asserted.
+  const readOnly = Boolean(sec.readOnly && sec.limitProof);
   const secDetail = [
-    sec.audit ? `Every write records the user, the entity, the action and the request id at <code>${esc(sec.audit)}</code>.` : (sec.note || 'Security headers and a per-client rate limit are on; the audit log is the next piece.'),
+    sec.audit ? `Every write records the user, the entity, the action and the request id at <code>${esc(sec.audit)}</code>.`
+      : (readOnly
+          ? `No audit log, because there is nothing to audit: ${esc(sec.readOnly)} The limit is proven by <a href="${esc(sec.limitProof)}" rel="noopener">a test that gets 429</a>.`
+          : (sec.note || 'Security headers and a per-client rate limit are on; the audit log is the next piece.')),
     `Rate limit: ${esc(sec.rateLimit || 'per client, from the environment')}.`,
     vuln ? `Vulnerabilities: ${esc(vuln)}.` : 'Vulnerabilities: <b>Pending</b> - the dependency audit has not run in CI yet, so nothing is claimed here.',
   ].join(' ');
   out.push(section(4, 'Security: permissions, limits, audit',
-    sec.audit ? (vuln ? 'audit log + dependency audit' : 'audit log') : (vuln ? 'dependency audit' : 'headers + limits'),
+    sec.audit ? (vuln ? 'audit log + dependency audit' : 'audit log')
+      : (readOnly ? (vuln ? 'read-only API, no writes to audit + dependency audit' : 'read-only API, no writes to audit')
+        : (vuln ? 'dependency audit' : 'headers + limits')),
     secDetail,
     (sec.evidence || []).concat(sec.audit ? [{ label: 'audit endpoint', href: sec.audit }] : []),
-    (sec.audit && vuln) ? 'done' : 'pending'));
+    ((sec.audit || readOnly) && vuln) ? 'done' : 'pending'));
 
   // Row 5: indexes, cache, a measured response time and a load test with a number.
   const loadClean = l.p95Ms != null && !l.errors;

@@ -16,8 +16,14 @@
       {
         "label": "docs/DECISIONS.md",
         "href": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/docs/DECISIONS.md"
+      },
+      {
+        "label": "the 429 test",
+        "href": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/tests/test_api.py"
       }
-    ]
+    ],
+    "readOnly": "this API only reads the sales table; it accepts no business writes at all.",
+    "limitProof": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/tests/test_api.py#L94"
   },
   "seed": {
     "script": "https://github.com/moamen-altanahy/noor-sales-analysis/blob/main/app/seed.py",
