@@ -54,7 +54,12 @@
   .line circle{fill:var(--gold);opacity:0;animation:fade .5s forwards}
   @keyframes draw{to{stroke-dashoffset:0}}
   @keyframes fade{to{opacity:1}}
-  .axis{display:flex;justify-content:space-between;color:var(--muted);font-size:10.5px;margin-top:6px}
+  .axis{display:flex;justify-content:space-between;color:var(--muted);font-size:10.5px;margin-top:6px;gap:6px}
+  .axis span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media(max-width:620px){
+    .axis span{font-size:9.5px}
+    .axis span.mid{display:none}
+  }
   .slice{display:flex;gap:10px;align-items:center;font-size:12.5px;margin-bottom:8px}
   .dot{width:10px;height:10px;border-radius:3px;flex:none}
   .slice .v{margin-inline-start:auto;font-weight:600}
@@ -80,13 +85,13 @@
 
   <div class="grid kpis" id="kpis"></div>
 
-  <div class="grid two" style="margin-bottom:14px">
-    <section class="card">
+  <div class="grid two" id="two" style="margin-bottom:14px">
+    <section class="card" id="c-series">
       <h2 id="h-series"></h2>
       <svg class="line" id="line" viewBox="0 0 640 210" preserveAspectRatio="none"></svg>
       <div class="axis" id="axis"></div>
     </section>
-    <section class="card">
+    <section class="card" id="c-slices">
       <h2 id="h-slices"></h2>
       <div id="slices"></div>
     </section>
@@ -176,9 +181,15 @@ function series(){
       p.k + ": " + nf(p.v) + "</title></circle>";
   }).join("");
   svg.innerHTML = area + path + dots;
-  var step = Math.max(1, Math.round(n / 6));
-  D.series.forEach(function(p, i){ if (i % step === 0 || i === n - 1) {
-    var sp = document.createElement("span"); sp.textContent = p.k; ax.appendChild(sp); } });
+  var wide = window.innerWidth > 620;
+  var step = Math.max(1, Math.round(n / (wide ? 6 : 3)));
+  D.series.forEach(function(p, i){
+    var last = i === n - 1, first = i === 0, mid = i % step === 0;
+    if (!(first || last || (mid && (wide || i === Math.round((n - 1) / 2))))) return;
+    var sp = document.createElement("span");
+    if (!wide && !first && !last) sp.className = "mid";
+    sp.textContent = p.k; ax.appendChild(sp);
+  });
 }
 
 function slices(){
@@ -223,12 +234,19 @@ function table(){
 }
 
 function apply(){
+  var two = document.getElementById("two"), one = document.getElementById("one");
+  if (!D.series.length) { document.getElementById("c-series").style.display = "none"; }
+  else { document.getElementById("c-series").style.display = ""; }
+  if (!D.slices.length) { document.getElementById("c-slices").style.display = "none"; }
+  else { document.getElementById("c-slices").style.display = ""; }
+  if (!D.series.length || !D.slices.length) { two.style.gridTemplateColumns = "1fr"; }
+  else { two.style.gridTemplateColumns = ""; }
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   document.getElementById("lang").textContent = T[lang].lang;
   document.getElementById("mark").textContent = T[lang].mark;
-  document.getElementById("title").textContent = pick(D.title);
-  document.getElementById("sub").textContent = pick(D.sub);
+  document.getElementById("title").textContent = lang === "ar" ? ar(pick(D.title)) : pick(D.title);
+  document.getElementById("sub").textContent = lang === "ar" ? ar(pick(D.sub)) : pick(D.sub);
   document.getElementById("h-series").innerHTML = T[lang].series + "<em>" + pick(D.measure_label) + "</em>";
   document.getElementById("h-slices").textContent = T[lang].slices;
   document.getElementById("h-bars").innerHTML = T[lang].bars + "<em>" + pick(D.bars_label) + "</em>";

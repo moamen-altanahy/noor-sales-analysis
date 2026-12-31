@@ -35,35 +35,52 @@ def label_for(spec, key, lang):
     return (spec.get("labels", {}).get(key) or {}).get(lang) or key
 
 
+def joiner(spec_part):
+    """{file, on, label} -> {key: label}. Lets a bar be 'Arsenal' instead of club_id 33."""
+    j = (spec_part or {}).get("join")
+    if not j:
+        return None
+    return {r[j["on"]]: r[j["label"]] for r in rows(j["file"])}
+
+
 def build(spec):
     fact = rows(spec["fact"])
     measure = spec["measure"]
+    scale = float(spec.get("scale", 1))
     date_key = spec.get("date_key")
     months = rows("dim_date.csv") if date_key and os.path.exists(os.path.join(STAR, "dim_date.csv")) else []
     month_of = {r["date_key"]: "%s-%02d" % (r.get("year", ""), int(num(r.get("month_num", 0)))) for r in months}
 
     series = OrderedDict()
+    by_date = spec.get("series_by") == "date"
     for r in fact:
-        k = month_of.get(r.get(date_key), "") if date_key else ""
+        if by_date:
+            k = r.get(date_key, "")
+        else:
+            k = month_of.get(r.get(date_key), "") if date_key else ""
         if k:
-            series[k] = series.get(k, 0.0) + num(r.get(measure))
+            series[k] = series.get(k, 0.0) + num(r.get(measure)) * scale
     series = [{"k": k, "v": v} for k, v in sorted(series.items())]
 
     bars_spec = spec.get("bars") or {}
     bars = []
     if bars_spec:
+        bmap = joiner(bars_spec) or {}
         agg = {}
         for r in fact:
-            agg[r.get(bars_spec["dim"], "")] = agg.get(r.get(bars_spec["dim"], ""), 0.0) + num(r.get(bars_spec.get("value", measure)))
+            key = bmap.get(r.get(bars_spec["dim"]), r.get(bars_spec["dim"], ""))
+            agg[key] = agg.get(key, 0.0) + num(r.get(bars_spec.get("value", measure))) * scale
         top = sorted(agg.items(), key=lambda kv: -kv[1])[: int(bars_spec.get("top", 8))]
         bars = [{"k": k, "v": v} for k, v in top]
 
     slices_spec = spec.get("slices") or {}
     slices = []
     if slices_spec:
+        smap = joiner(slices_spec) or {}
         agg = {}
         for r in fact:
-            agg[r.get(slices_spec["col"], "")] = agg.get(r.get(slices_spec["col"], ""), 0.0) + num(r.get(slices_spec.get("value", measure)))
+            key = smap.get(r.get(slices_spec["col"]), r.get(slices_spec["col"], ""))
+            agg[key] = agg.get(key, 0.0) + num(r.get(slices_spec.get("value", measure))) * scale
         slices = [{"k": k, "v": v} for k, v in sorted(agg.items(), key=lambda kv: -kv[1])]
 
     table_spec = spec.get("table") or {}
@@ -74,16 +91,19 @@ def build(spec):
         ordered = sorted(fact, key=lambda r: -num(r.get(table_spec.get("sort", measure))))[: int(table_spec.get("n", 8))]
         table["rows"] = [[r.get(c, "") for c in cols] for r in ordered]
 
-    total = sum(num(r.get(measure)) for r in fact)
+    total = sum(num(r.get(measure)) for r in fact) * scale
     kpis = []
     for k in spec["kpis"]:
         if k["kind"] == "count":
             v = len(fact) if k.get("of") in (None, "fact") else len({r.get(k["of"]) for r in fact})
         elif k["kind"] == "sum":
-            v = sum(num(r.get(k.get("col", measure))) for r in fact)
+            v = sum(num(r.get(k.get("col", measure))) for r in fact) * (scale if k.get("col", measure) == measure else 1)
         elif k["kind"] == "mean":
             vals = [num(r.get(k.get("col", measure))) for r in fact]
-            v = sum(vals) / len(vals) if vals else 0
+            v = (sum(vals) / len(vals) if vals else 0) * (scale if k.get("col", measure) == measure else 1)
+        elif k["kind"] == "pctmean":
+            vals = [num(r.get(k.get("col", measure))) for r in fact]
+            v = (sum(vals) / len(vals) * 100) if vals else 0
         elif k["kind"] == "ratio":
             n = sum(1 for r in fact if num(r.get(k["col"])) > 0)
             v = (n / len(fact) * 100) if fact else 0
@@ -169,7 +189,12 @@ HTML = r"""<!doctype html>
   .line circle{fill:var(--gold);opacity:0;animation:fade .5s forwards}
   @keyframes draw{to{stroke-dashoffset:0}}
   @keyframes fade{to{opacity:1}}
-  .axis{display:flex;justify-content:space-between;color:var(--muted);font-size:10.5px;margin-top:6px}
+  .axis{display:flex;justify-content:space-between;color:var(--muted);font-size:10.5px;margin-top:6px;gap:6px}
+  .axis span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media(max-width:620px){
+    .axis span{font-size:9.5px}
+    .axis span.mid{display:none}
+  }
   .slice{display:flex;gap:10px;align-items:center;font-size:12.5px;margin-bottom:8px}
   .dot{width:10px;height:10px;border-radius:3px;flex:none}
   .slice .v{margin-inline-start:auto;font-weight:600}
@@ -195,13 +220,13 @@ HTML = r"""<!doctype html>
 
   <div class="grid kpis" id="kpis"></div>
 
-  <div class="grid two" style="margin-bottom:14px">
-    <section class="card">
+  <div class="grid two" id="two" style="margin-bottom:14px">
+    <section class="card" id="c-series">
       <h2 id="h-series"></h2>
       <svg class="line" id="line" viewBox="0 0 640 210" preserveAspectRatio="none"></svg>
       <div class="axis" id="axis"></div>
     </section>
-    <section class="card">
+    <section class="card" id="c-slices">
       <h2 id="h-slices"></h2>
       <div id="slices"></div>
     </section>
@@ -291,9 +316,15 @@ function series(){
       p.k + ": " + nf(p.v) + "</title></circle>";
   }).join("");
   svg.innerHTML = area + path + dots;
-  var step = Math.max(1, Math.round(n / 6));
-  D.series.forEach(function(p, i){ if (i % step === 0 || i === n - 1) {
-    var sp = document.createElement("span"); sp.textContent = p.k; ax.appendChild(sp); } });
+  var wide = window.innerWidth > 620;
+  var step = Math.max(1, Math.round(n / (wide ? 6 : 3)));
+  D.series.forEach(function(p, i){
+    var last = i === n - 1, first = i === 0, mid = i % step === 0;
+    if (!(first || last || (mid && (wide || i === Math.round((n - 1) / 2))))) return;
+    var sp = document.createElement("span");
+    if (!wide && !first && !last) sp.className = "mid";
+    sp.textContent = p.k; ax.appendChild(sp);
+  });
 }
 
 function slices(){
@@ -338,12 +369,19 @@ function table(){
 }
 
 function apply(){
+  var two = document.getElementById("two"), one = document.getElementById("one");
+  if (!D.series.length) { document.getElementById("c-series").style.display = "none"; }
+  else { document.getElementById("c-series").style.display = ""; }
+  if (!D.slices.length) { document.getElementById("c-slices").style.display = "none"; }
+  else { document.getElementById("c-slices").style.display = ""; }
+  if (!D.series.length || !D.slices.length) { two.style.gridTemplateColumns = "1fr"; }
+  else { two.style.gridTemplateColumns = ""; }
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   document.getElementById("lang").textContent = T[lang].lang;
   document.getElementById("mark").textContent = T[lang].mark;
-  document.getElementById("title").textContent = pick(D.title);
-  document.getElementById("sub").textContent = pick(D.sub);
+  document.getElementById("title").textContent = lang === "ar" ? ar(pick(D.title)) : pick(D.title);
+  document.getElementById("sub").textContent = lang === "ar" ? ar(pick(D.sub)) : pick(D.sub);
   document.getElementById("h-series").innerHTML = T[lang].series + "<em>" + pick(D.measure_label) + "</em>";
   document.getElementById("h-slices").textContent = T[lang].slices;
   document.getElementById("h-bars").innerHTML = T[lang].bars + "<em>" + pick(D.bars_label) + "</em>";
