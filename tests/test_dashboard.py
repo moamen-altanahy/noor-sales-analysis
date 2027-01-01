@@ -37,3 +37,14 @@ def test_regenerating_the_page_changes_nothing():
     subprocess.run([sys.executable, str(ROOT / "scripts" / "make_dashboard.py")], check=True,
                    cwd=str(ROOT), capture_output=True)
     assert PAGE.read_bytes() == before
+
+
+def test_the_dashboard_is_served_as_a_page_not_an_api_answer():
+    """The page carries its own inline script and styles; the API policy would blank it."""
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    response = TestClient(app).get("/dashboard")
+    assert response.status_code == 200
+    csp = response.headers.get("content-security-policy", "")
+    assert "script-src" in csp and "unsafe-inline" in csp, csp
