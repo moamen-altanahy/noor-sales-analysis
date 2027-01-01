@@ -87,7 +87,7 @@
     "The numbers above come from the CI run at the commit named in the tests row, not from the request that served this page. CI commits them back after the build, so a deployment can trail its own numbers by one build.",
     "Free tier only: there is no uptime SLA, and the first request after an idle period can take seconds while the function starts.",
     "The deployment quota is shared across all 22 projects and can be exhausted. On 21 December 2026 it was, and new builds were refused with no warning on the site.",
-    "There is no staging deployment yet: the project exists and has never been deployed, so the staging row is Pending rather than done.",
+    "Staging is a second deployment of the same code with its own database at https://noor-sales-analysis-staging.vercel.app; it deploys separately from main, so its own /health answer is what says which commit it serves.",
     "The analysis reads from a Neon free-tier Postgres. The largest single read is the orders export, which is user-initiated rather than part of a page load."
   ]
 }
