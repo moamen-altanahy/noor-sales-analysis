@@ -1,30 +1,127 @@
 {
   "slug": "noor-sales-analysis",
-  "title": {"en": "Noor: sales, cities and what actually sells", "ar": "نور: المبيعات والمدن واللي بيتبيع فعلاً"},
-  "sub": {"en": "2,388 order lines from the shop's own orders table: revenue, the products that carry it, and where it comes from.", "ar": "2,388 سطر طلب من جدول أوردرات المحل نفسه: الإيراد، والمنتجات اللي شايلاه، ومن فين بييجي."},
+  "title": {
+    "en": "Noor: sales, cities and what actually sells",
+    "ar": "نور: المبيعات والمدن واللي بيتبيع فعلاً"
+  },
+  "sub": {
+    "en": "2,388 order lines from the shop's own orders table: revenue, the products that carry it, and where it comes from.",
+    "ar": "2,388 سطر طلب من جدول أوردرات المحل نفسه: الإيراد، والمنتجات اللي شايلاه، ومن فين بييجي."
+  },
   "fact": "fact_sales.csv",
   "measure": "revenue_egp",
-  "measure_label": {"en": "revenue, EGP", "ar": "الإيراد، ج.م"},
-  "date_key": "date_key",
-  "series_label": {"en": "revenue by month", "ar": "الإيراد بالشهر"},
-  "bars": {"dim": "product", "value": "revenue_egp", "top": 8},
-  "bars_label": {"en": "revenue by product", "ar": "الإيراد بالمنتج"},
-  "slices": {"col": "category"},
-  "slices_label": {"en": "revenue by category", "ar": "الإيراد بالفئة"},
-  "kpis": [
-    {"kind": "count", "of": "order_id", "label": {"en": "order lines", "ar": "سطور الطلبات"}, "hint": {"en": "in the fact table", "ar": "في الجدول الرئيسي"}},
-    {"kind": "sum", "col": "revenue_egp", "label": {"en": "revenue, EGP", "ar": "الإيراد، ج.م"}},
-    {"kind": "mean", "col": "revenue_egp", "label": {"en": "average line, EGP", "ar": "متوسط السطر، ج.م"}},
-    {"kind": "count", "of": "product", "label": {"en": "products sold", "ar": "منتج اتباع"}},
-    {"kind": "count", "of": "city", "label": {"en": "cities", "ar": "مدينة"}}
-  ],
-  "table": {"cols": ["order_date", "product", "city", "quantity", "revenue_egp"], "n": 8},
-  "labels": {
-    "order_date": {"en": "date", "ar": "التاريخ"},
-    "product": {"en": "product", "ar": "المنتج"},
-    "city": {"en": "city", "ar": "المدينة"},
-    "quantity": {"en": "qty", "ar": "الكمية"},
-    "revenue_egp": {"en": "revenue, EGP", "ar": "الإيراد، ج.م"}
+  "measure_label": {
+    "en": "revenue, EGP",
+    "ar": "الإيراد، ج.م"
   },
-  "foot": {"en": "", "ar": ""}
+  "date_key": "date_key",
+  "series_label": {
+    "en": "revenue by month",
+    "ar": "الإيراد بالشهر"
+  },
+  "bars": {
+    "dim": "product",
+    "value": "revenue_egp",
+    "top": 8
+  },
+  "bars_label": {
+    "en": "revenue by product",
+    "ar": "الإيراد بالمنتج"
+  },
+  "slices": {
+    "col": "category"
+  },
+  "slices_label": {
+    "en": "revenue by category",
+    "ar": "الإيراد بالفئة"
+  },
+  "kpis": [
+    {
+      "kind": "count",
+      "of": "order_id",
+      "label": {
+        "en": "order lines",
+        "ar": "سطور الطلبات"
+      },
+      "hint": {
+        "en": "in the fact table",
+        "ar": "في الجدول الرئيسي"
+      }
+    },
+    {
+      "kind": "sum",
+      "col": "revenue_egp",
+      "label": {
+        "en": "revenue, EGP",
+        "ar": "الإيراد، ج.م"
+      }
+    },
+    {
+      "kind": "mean",
+      "col": "revenue_egp",
+      "label": {
+        "en": "average line, EGP",
+        "ar": "متوسط السطر، ج.م"
+      }
+    },
+    {
+      "kind": "count",
+      "of": "product",
+      "label": {
+        "en": "products sold",
+        "ar": "منتج اتباع"
+      }
+    },
+    {
+      "kind": "count",
+      "of": "city",
+      "label": {
+        "en": "cities",
+        "ar": "مدينة"
+      }
+    }
+  ],
+  "table": {
+    "cols": [
+      "order_date",
+      "product",
+      "city",
+      "quantity",
+      "revenue_egp"
+    ],
+    "n": 8
+  },
+  "labels": {
+    "order_date": {
+      "en": "date",
+      "ar": "التاريخ"
+    },
+    "product": {
+      "en": "product",
+      "ar": "المنتج"
+    },
+    "city": {
+      "en": "city",
+      "ar": "المدينة"
+    },
+    "quantity": {
+      "en": "qty",
+      "ar": "الكمية"
+    },
+    "revenue_egp": {
+      "en": "revenue, EGP",
+      "ar": "الإيراد، ج.م"
+    }
+  },
+  "foot": {
+    "en": "",
+    "ar": ""
+  },
+  "translations": {
+    "Beauty": "الجمال",
+    "Electronics": "الإلكترونيات",
+    "Fashion": "الأزياء",
+    "Home & Kitchen": "المنزل والمطبخ",
+    "Sports": "الرياضة"
+  }
 }
